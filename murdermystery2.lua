@@ -1,9 +1,10 @@
 --[[
-    MM2 | GOD HUB V7 (Playlists + Aimbot + ESP)
+    MM2 | TROLL HUB V9 (Fling + Drag + Kill)
 ]]
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
@@ -11,50 +12,29 @@ local Config = {
     EspEnabled = false,
     CurrentMusic = 0,
     KillAll = false,
-    AutoKillMurderer = false,
+    KillMurderer = false,
     AimbotEnabled = false,
-    WallCheck = true
+    WallCheck = true,
+    TargetPlayer = nil
 }
 
--- ПЛЕЙЛИСТЫ (ID взяты из открытых источников, могут перестать работать)
 local Playlists = {
-    -- Плейлист 1 (TikTok/Phonk)
-    [1] = {
-        "79152516984660", -- Mahboob (TikTok Remix) [citation:4]
-        "119257435703988", -- Ooga Ooga (Brazilian Phonk) [citation:10]
-        "85208887320872", -- TIKTOK FAMILY [citation:15]
-        "85735197482652", -- DRIFT NIGHT PHONK [citation:6]
-        "103409297553965"  -- FUNK FESTA [citation:6]
-    },
-    -- Плейлист 2 (Phonk)
-    [2] = {
-        "17422173467",   -- AB4T [citation:5]
-        "89824897586105", -- Above Phonk [citation:5]
-        "15689451063",   -- Metamorphosis [citation:5]
-        "16190760005",   -- Cowbell God [citation:5]
-        "14145627474"    -- Back & Front [citation:5]
-    },
-    -- Плейлист 3 (Bass)
-    [3] = {
-        "85427648559465", -- DJ Phut Hon Indo Full Bass [citation:11]
-        "1836764457",    -- Bass Motion [citation:11]
-        "1844190549",    -- Chase Bass (b) 60 [citation:11]
-        "9038130749",    -- New West Bass Pulses [citation:11]
-        "1846946119"     -- Bass Monster [citation:11]
-    }
+    [1] = {"1837879082", "1840793421", "1840793422", "1840793423", "1840793424"},
+    [2] = {"1840793425", "1840793426", "1840793427", "1840793428", "1840793429"},
+    [3] = {"1840793430", "1840793431", "1840793432", "1840793433", "1840793434"}
 }
 
 -- ============================================================
 --  МЕНЮ
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "MM2_GodHub_V7"
+gui.Name = "MM2_Troll_V9"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 300, 0, 420)
-main.Position = UDim2.new(0.5, -150, 0.5, -210)
+main.Size = UDim2.new(0, 320, 0, 500)
+main.Position = UDim2.new(0.5, -160, 0.5, -250)
 main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 main.Active = true
 main.Draggable = true
@@ -65,14 +45,24 @@ stroke.Color = Color3.fromRGB(255, 0, 0)
 stroke.Thickness = 2
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -60, 0, 40)
+title.Size = UDim2.new(1, -80, 0, 40)
 title.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-title.Text = "  MM2 GOD HUB V7"
+title.Text = "  MM2 TROLL HUB V9"
 title.TextColor3 = Color3.fromRGB(255, 50, 50)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
 title.Parent = main
 Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.new(0, 25, 0, 25)
+minBtn.Position = UDim2.new(1, -60, 0, 7.5)
+minBtn.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.Parent = main
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 4)
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.new(0, 25, 0, 25)
@@ -85,6 +75,60 @@ closeBtn.Parent = main
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
 closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
+-- Плавающая кнопка
+local floatBtn = Instance.new("TextButton")
+floatBtn.Size = UDim2.new(0, 60, 0, 60)
+floatBtn.Position = UDim2.new(0, 20, 0.5, -30)
+floatBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+floatBtn.Text = "MM2"
+floatBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+floatBtn.Font = Enum.Font.GothamBlack
+floatBtn.Visible = false
+floatBtn.Active = true
+floatBtn.Parent = gui
+Instance.new("UICorner", floatBtn).CornerRadius = UDim.new(1, 0)
+
+-- Перетаскивание плавающей кнопки
+local dragging, dragInput, dragStart, startPos
+floatBtn.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = floatBtn.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+floatBtn.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        floatBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- Сворачивание
+local isMinimized = false
+minBtn.MouseButton1Click:Connect(function()
+    isMinimized = true
+    main.Visible = false
+    floatBtn.Visible = true
+end)
+
+floatBtn.MouseButton1Click:Connect(function()
+    if not dragging then
+        isMinimized = false
+        main.Visible = true
+        floatBtn.Visible = false
+    end
+end)
+
+-- Создание кнопок
 local function createToggle(text, default, yPos, callback)
     local frame = Instance.new("Frame")
     frame.Size = UDim2.new(1, -20, 0, 35)
@@ -124,15 +168,103 @@ end
 
 createToggle("ESP (Роли)", Config.EspEnabled, 45, function(v) Config.EspEnabled = v end)
 createToggle("Aimbot (Резкий)", Config.AimbotEnabled, 85, function(v) Config.AimbotEnabled = v end)
-createToggle("WallCheck", Config.WallCheck, 125, function(v) Config.WallCheck = v end)
-createToggle("Music 1 (Phonk)", Config.CurrentMusic == 1, 165, function(v) Config.CurrentMusic = v and 1 or 0 end)
-createToggle("Music 2 (Phonk 2)", Config.CurrentMusic == 2, 205, function(v) Config.CurrentMusic = v and 2 or 0 end)
-createToggle("Music 3 (Bass)", Config.CurrentMusic == 3, 245, function(v) Config.CurrentMusic = v and 3 or 0 end)
-createToggle("Kill All (Убийца)", Config.KillAll, 285, function(v) Config.KillAll = v end)
-createToggle("Auto Kill Murderer", Config.AutoKillMurderer, 325, function(v) Config.AutoKillMurderer = v end)
+createToggle("Music 1 (Meme)", Config.CurrentMusic == 1, 125, function(v) Config.CurrentMusic = v and 1 or 0 end)
+createToggle("Music 2 (Phonk)", Config.CurrentMusic == 2, 165, function(v) Config.CurrentMusic = v and 2 or 0 end)
+createToggle("Kill All (Murderer)", Config.KillAll, 205, function(v) Config.KillAll = v end)
+createToggle("Kill Murderer (Sheriff)", Config.KillMurderer, 245, function(v) Config.KillMurderer = v end)
+
+-- Селектор игрока для троллинга
+local selectedPlayer = nil
+local playerList = {}
+
+local function createSelector(yPos)
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(1, -20, 0, 35)
+    frame.Position = UDim2.new(0, 10, 0, yPos)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+    frame.Parent = main
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 6)
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 1, -10)
+    btn.Position = UDim2.new(0, 5, 0, 5)
+    btn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+    btn.Text = "Выбрать игрока..."
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Font = Enum.Font.GothamBold
+    btn.Parent = frame
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+
+    local list = Instance.new("Frame")
+    list.Size = UDim2.new(0, 150, 0, 200)
+    list.Position = UDim2.new(0, 0, 1, 5)
+    list.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    list.Visible = false
+    list.ZIndex = 10
+    list.Parent = frame
+    Instance.new("UICorner", list).CornerRadius = UDim.new(0, 4)
+    
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1, 0, 1, 0)
+    scroll.BackgroundTransparency = 1
+    scroll.ScrollBarThickness = 4
+    scroll.Parent = list
+
+    btn.MouseButton1Click:Connect(function()
+        list.Visible = not list.Visible
+        scroll:ClearAllChildren()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                local opt = Instance.new("TextButton")
+                opt.Size = UDim2.new(1, -10, 0, 25)
+                opt.Position = UDim2.new(0, 5, 0, 5 + (#scroll:GetChildren() * 25))
+                opt.BackgroundTransparency = 1
+                opt.Text = plr.Name
+                opt.TextColor3 = Color3.fromRGB(255, 255, 255)
+                opt.Parent = scroll
+                opt.MouseButton1Click:Connect(function()
+                    selectedPlayer = plr
+                    btn.Text = plr.Name
+                    list.Visible = false
+                end)
+            end
+        end
+    end)
+end
+
+createSelector(285)
+
+-- Кнопка Fling
+local flingBtn = Instance.new("TextButton")
+flingBtn.Size = UDim2.new(1, -20, 0, 35)
+flingBtn.Position = UDim2.new(0, 10, 0, 325)
+flingBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+flingBtn.Text = "FLING TARGET (Улетит за карту)"
+flingBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+flingBtn.Font = Enum.Font.GothamBold
+flingBtn.Parent = main
+Instance.new("UICorner", flingBtn).CornerRadius = UDim.new(0, 6)
+
+flingBtn.MouseButton1Click:Connect(function()
+    if selectedPlayer and selectedPlayer.Character then
+        local targetHrp = selectedPlayer.Character:FindFirstChild("HumanoidRootPart")
+        if targetHrp and LocalPlayer.Character then
+            -- Телепорт к челу
+            LocalPlayer.Character.HumanoidRootPart.CFrame = targetHrp.CFrame
+            task.wait(0.1)
+            -- Флинг (запуск физики)
+            local bodyVelocity = Instance.new("BodyVelocity")
+            bodyVelocity.Velocity = Vector3.new(math.random(-9999, 9999), 9999, math.random(-9999, 9999))
+            bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
+            bodyVelocity.Parent = targetHrp
+            task.wait(0.5)
+            bodyVelocity:Destroy()
+        end
+    end
+end)
 
 -- ============================================================
---  МУЗЫКА (Плейлисты)
+--  МУЗЫКА
 -- ============================================================
 local currentSound = nil
 local currentIndex = 1
@@ -162,7 +294,7 @@ task.spawn(function()
 end)
 
 -- ============================================================
---  ЛОГИКА (ESP, AIM, KILL)
+--  ЛОГИКА (ESP БЕЗ ЛАГОВ)
 -- ============================================================
 local espFolder = Instance.new("Folder")
 espFolder.Name = "MM2_ESP"
@@ -178,41 +310,64 @@ local function getRole(player)
     return "Innocent"
 end
 
-local function createESP(player)
+local function updateESP(player)
+    if player == LocalPlayer then return end
+    
     local char = player.Character
-    if not char or not char:FindFirstChild("Head") or espFolder:FindFirstChild(player.Name) then return end
-    local billboard = Instance.new("BillboardGui")
-    billboard.Name = player.Name .. "_ESP"
-    billboard.Adornee = char.Head
-    billboard.Size = UDim2.new(0, 100, 0, 50)
-    billboard.AlwaysOnTop = true
-    billboard.Parent = espFolder
-    local txt = Instance.new("TextLabel")
-    txt.Size = UDim2.new(1, 0, 1, 0)
-    txt.BackgroundTransparency = 1
-    txt.TextStrokeTransparency = 0
-    txt.Font = Enum.Font.GothamBold
-    txt.TextSize = 14
-    txt.Parent = billboard
-    local role = getRole(player)
-    if role == "Murderer" then
-        txt.Text = "MURDERER"
-        txt.TextColor3 = Color3.fromRGB(255, 0, 0)
-    else
-        local backpack = player:FindFirstChild("Backpack")
-        if backpack and (backpack:FindFirstChild("Revolver") or backpack:FindFirstChild("Gun")) then
-            txt.Text = "SHERIFF"
-            txt.TextColor3 = Color3.fromRGB(0, 0, 255)
+    if not char or not char:FindFirstChild("Head") then
+        if espFolder:FindFirstChild(player.Name) then espFolder[player.Name]:Destroy() end
+        return
+    end
+
+    local billboard = espFolder:FindFirstChild(player.Name)
+    if not billboard then
+        billboard = Instance.new("BillboardGui")
+        billboard.Name = player.Name
+        billboard.Adornee = char.Head
+        billboard.Size = UDim2.new(0, 100, 0, 50)
+        billboard.AlwaysOnTop = true
+        billboard.Parent = espFolder
+        
+        local txt = Instance.new("TextLabel")
+        txt.Name = "RoleText"
+        txt.Size = UDim2.new(1, 0, 1, 0)
+        txt.BackgroundTransparency = 1
+        txt.TextStrokeTransparency = 0
+        txt.Font = Enum.Font.GothamBold
+        txt.TextSize = 14
+        txt.Parent = billboard
+    end
+
+    local txt = billboard:FindFirstChild("RoleText")
+    if txt then
+        local role = getRole(player)
+        if role == "Murderer" then
+            txt.Text = "MURDERER"
+            txt.TextColor3 = Color3.fromRGB(255, 0, 0)
         else
-            txt.Text = "INNOCENT"
-            txt.TextColor3 = Color3.fromRGB(0, 255, 0)
+            local backpack = player:FindFirstChild("Backpack")
+            if backpack and (backpack:FindFirstChild("Revolver") or backpack:FindFirstChild("Gun")) then
+                txt.Text = "SHERIFF"
+                txt.TextColor3 = Color3.fromRGB(0, 0, 255)
+            else
+                txt.Text = "INNOCENT"
+                txt.TextColor3 = Color3.fromRGB(0, 255, 0)
+            end
         end
     end
 end
 
-local function clearESP()
-    espFolder:ClearAllChildren()
-end
+task.spawn(function()
+    while task.wait(1) do
+        if Config.EspEnabled then
+            for _, player in ipairs(Players:GetPlayers()) do
+                updateESP(player)
+            end
+        else
+            espFolder:ClearAllChildren()
+        end
+    end
+end)
 
 local function isVisible(targetPart)
     local rayOrigin = Camera.CFrame.Position
@@ -226,14 +381,6 @@ local function isVisible(targetPart)
 end
 
 RunService.RenderStepped:Connect(function()
-    if Config.EspEnabled then
-        for _, player in ipairs(Players:GetPlayers()) do
-            if player ~= LocalPlayer then createESP(player) end
-        end
-    else
-        clearESP()
-    end
-
     if Config.AimbotEnabled and LocalPlayer.Character then
         local myRole = getRole(LocalPlayer)
         for _, player in ipairs(Players:GetPlayers()) do
@@ -251,6 +398,7 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
+    -- Убийца (Убить всех)
     if Config.KillAll and LocalPlayer.Character then
         local myRole = getRole(LocalPlayer)
         if myRole == "Murderer" then
@@ -265,7 +413,8 @@ RunService.RenderStepped:Connect(function()
         end
     end
 
-    if Config.AutoKillMurderer and LocalPlayer.Character then
+    -- Шериф (Убить Убийцу)
+    if Config.KillMurderer and LocalPlayer.Character then
         local myRole = getRole(LocalPlayer)
         if myRole == "Innocent" then
             local backpack = LocalPlayer:FindFirstChild("Backpack")
