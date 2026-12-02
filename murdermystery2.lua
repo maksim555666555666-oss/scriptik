@@ -1,5 +1,5 @@
 --[[
-    MM2 | GOD HUB V6 (Music + Aimbot + ESP)
+    MM2 | GOD HUB V7 (Playlists + Aimbot + ESP)
 ]]
 
 local Players = game:GetService("Players")
@@ -16,18 +16,39 @@ local Config = {
     WallCheck = true
 }
 
--- Плейлисты (Замени ID на нужные тебе треки)
+-- ПЛЕЙЛИСТЫ (ID взяты из открытых источников, могут перестать работать)
 local Playlists = {
-    [1] = {"1837879082", "1837879083", "1837879084", "1837879085", "1837879086"}, -- Music 1
-    [2] = {"1840793421", "1840793422", "1840793423", "1840793424", "1840793425"}, -- Music 2
-    [3] = {"1840793426", "1840793427", "1840793428", "1840793429", "1840793430"}  -- Music 3
+    -- Плейлист 1 (TikTok/Phonk)
+    [1] = {
+        "79152516984660", -- Mahboob (TikTok Remix) [citation:4]
+        "119257435703988", -- Ooga Ooga (Brazilian Phonk) [citation:10]
+        "85208887320872", -- TIKTOK FAMILY [citation:15]
+        "85735197482652", -- DRIFT NIGHT PHONK [citation:6]
+        "103409297553965"  -- FUNK FESTA [citation:6]
+    },
+    -- Плейлист 2 (Phonk)
+    [2] = {
+        "17422173467",   -- AB4T [citation:5]
+        "89824897586105", -- Above Phonk [citation:5]
+        "15689451063",   -- Metamorphosis [citation:5]
+        "16190760005",   -- Cowbell God [citation:5]
+        "14145627474"    -- Back & Front [citation:5]
+    },
+    -- Плейлист 3 (Bass)
+    [3] = {
+        "85427648559465", -- DJ Phut Hon Indo Full Bass [citation:11]
+        "1836764457",    -- Bass Motion [citation:11]
+        "1844190549",    -- Chase Bass (b) 60 [citation:11]
+        "9038130749",    -- New West Bass Pulses [citation:11]
+        "1846946119"     -- Bass Monster [citation:11]
+    }
 }
 
 -- ============================================================
 --  МЕНЮ
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "MM2_GodHub_V6"
+gui.Name = "MM2_GodHub_V7"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
@@ -46,7 +67,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -60, 0, 40)
 title.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-title.Text = "  MM2 GOD HUB V6"
+title.Text = "  MM2 GOD HUB V7"
 title.TextColor3 = Color3.fromRGB(255, 50, 50)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -104,14 +125,14 @@ end
 createToggle("ESP (Роли)", Config.EspEnabled, 45, function(v) Config.EspEnabled = v end)
 createToggle("Aimbot (Резкий)", Config.AimbotEnabled, 85, function(v) Config.AimbotEnabled = v end)
 createToggle("WallCheck", Config.WallCheck, 125, function(v) Config.WallCheck = v end)
-createToggle("Music 1", Config.CurrentMusic == 1, 165, function(v) Config.CurrentMusic = v and 1 or 0 end)
-createToggle("Music 2", Config.CurrentMusic == 2, 205, function(v) Config.CurrentMusic = v and 2 or 0 end)
-createToggle("Music 3", Config.CurrentMusic == 3, 245, function(v) Config.CurrentMusic = v and 3 or 0 end)
-createToggle("Kill All", Config.KillAll, 285, function(v) Config.KillAll = v end)
+createToggle("Music 1 (Phonk)", Config.CurrentMusic == 1, 165, function(v) Config.CurrentMusic = v and 1 or 0 end)
+createToggle("Music 2 (Phonk 2)", Config.CurrentMusic == 2, 205, function(v) Config.CurrentMusic = v and 2 or 0 end)
+createToggle("Music 3 (Bass)", Config.CurrentMusic == 3, 245, function(v) Config.CurrentMusic = v and 3 or 0 end)
+createToggle("Kill All (Убийца)", Config.KillAll, 285, function(v) Config.KillAll = v end)
 createToggle("Auto Kill Murderer", Config.AutoKillMurderer, 325, function(v) Config.AutoKillMurderer = v end)
 
 -- ============================================================
---  МУЗЫКА
+--  МУЗЫКА (Плейлисты)
 -- ============================================================
 local currentSound = nil
 local currentIndex = 1
@@ -135,12 +156,13 @@ task.spawn(function()
             end
         else
             if currentSound then currentSound:Destroy(); currentSound = nil end
+            currentIndex = 1
         end
     end
 end)
 
 -- ============================================================
---  ЛОГИКА
+--  ЛОГИКА (ESP, AIM, KILL)
 -- ============================================================
 local espFolder = Instance.new("Folder")
 espFolder.Name = "MM2_ESP"
