@@ -147,30 +147,6 @@ createToggle("WallCheck", Config.WallCheck, 125, function(v) Config.WallCheck = 
 createToggle("Kill All (Убийца)", Config.KillAll, 165, function(v) Config.KillAll = v end)
 createToggle("Kill Murderer (Шериф)", Config.KillMurderer, 205, function(v) Config.KillMurderer = v end)
 
--- Музыка (Кнопки прямо в меню)
-local musicLabel = Instance.new("TextLabel", main)
-musicLabel.Size = UDim2.new(1, -20, 0, 20); musicLabel.Position = UDim2.new(0, 10, 0, 245)
-musicLabel.BackgroundTransparency = 1; musicLabel.Text = "Музыка (Треки):"
-musicLabel.TextColor3 = Color3.fromRGB(255, 255, 255); musicLabel.Font = Enum.Font.GothamBold
-musicLabel.TextXAlignment = Enum.TextXAlignment.Left
-
-local yOffset = 270
-for name, id in pairs(Tracks) do
-    local btn = Instance.new("TextButton", main)
-    btn.Size = UDim2.new(1, -20, 0, 30); btn.Position = UDim2.new(0, 10, 0, yOffset)
-    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50); btn.Text = name
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255); btn.Font = Enum.Font.GothamBold
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-    btn.MouseButton1Click:Connect(function()
-        Config.CurrentTrack = id
-        for _, b in ipairs(main:GetChildren()) do
-            if b:IsA("TextButton") and b ~= minBtn and b ~= closeBtn then b.BackgroundColor3 = Color3.fromRGB(40, 40, 50) end
-        end
-        btn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-    end)
-    yOffset = yOffset + 35
-end
-
 -- Троллинг
 local trollLabel = Instance.new("TextLabel", main)
 trollLabel.Size = UDim2.new(1, -20, 0, 20); trollLabel.Position = UDim2.new(0, 10, 0, yOffset + 5)
