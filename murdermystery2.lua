@@ -1,5 +1,5 @@
 --[[
-    MM2 | CLEAN HUB V12 (No Music)
+    MM2 | TROLL HUB V14 (Screamer + Fly + Noclip + Roles)
 ]]
 
 local Players = game:GetService("Players")
@@ -10,24 +10,26 @@ local Camera = workspace.CurrentCamera
 
 local Config = {
     EspEnabled = false,
-    KillAll = false,
-    KillMurderer = false,
     AimbotEnabled = false,
     WallCheck = true,
-    SelectedTarget = nil
+    FlyEnabled = false,
+    FlySpeed = 50,
+    NoclipEnabled = false,
+    KillAll = false,
+    KillMurderer = false
 }
 
 -- ============================================================
 --  МЕНЮ
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "MM2_Clean_V12"
+gui.Name = "MM2_Troll_V14"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 300, 0, 340)
-main.Position = UDim2.new(0.5, -150, 0.5, -170)
+main.Size = UDim2.new(0, 320, 0, 440)
+main.Position = UDim2.new(0.5, -160, 0.5, -220)
 main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 main.Active = true
 main.Draggable = true
@@ -40,7 +42,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -80, 0, 40)
 title.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-title.Text = "  MM2 CLEAN V12"
+title.Text = "  MM2 TROLL V14"
 title.TextColor3 = Color3.fromRGB(255, 50, 50)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -140,73 +142,127 @@ local function createToggle(text, default, yPos, callback)
 end
 
 createToggle("ESP (Роли)", Config.EspEnabled, 45, function(v) Config.EspEnabled = v end)
-createToggle("Aimbot (Резкий)", Config.AimbotEnabled, 85, function(v) Config.AimbotEnabled = v end)
+createToggle("Aimbot", Config.AimbotEnabled, 85, function(v) Config.AimbotEnabled = v end)
 createToggle("WallCheck", Config.WallCheck, 125, function(v) Config.WallCheck = v end)
-createToggle("Kill All (Убийца)", Config.KillAll, 165, function(v) Config.KillAll = v end)
-createToggle("Kill Murderer (Шериф)", Config.KillMurderer, 205, function(v) Config.KillMurderer = v end)
+createToggle("Fly", Config.FlyEnabled, 165, function(v) Config.FlyEnabled = v end)
+createToggle("Noclip", Config.NoclipEnabled, 205, function(v) Config.NoclipEnabled = v end)
+createToggle("Kill All", Config.KillAll, 245, function(v) Config.KillAll = v end)
+createToggle("Kill Murderer", Config.KillMurderer, 285, function(v) Config.KillMurderer = v end)
 
--- Троллинг
-local targetBtn = Instance.new("TextButton", main)
-targetBtn.Size = UDim2.new(1, -20, 0, 30); targetBtn.Position = UDim2.new(0, 10, 0, 250)
-targetBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 50); targetBtn.Text = "Выбрать игрока"
-targetBtn.TextColor3 = Color3.fromRGB(255, 255, 255); targetBtn.Font = Enum.Font.GothamBold
-Instance.new("UICorner", targetBtn).CornerRadius = UDim.new(0, 6)
+-- Кнопка СКРИМЕРА
+local screamBtn = Instance.new("TextButton", main)
+screamBtn.Size = UDim2.new(1, -20, 0, 35)
+screamBtn.Position = UDim2.new(0, 10, 0, 325)
+screamBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+screamBtn.Text = "НАЖМИ МЕНЯ"
+screamBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+screamBtn.Font = Enum.Font.GothamBlack
+Instance.new("UICorner", screamBtn).CornerRadius = UDim.new(0, 6)
 
-local playerList = Instance.new("ScrollingFrame", main)
-playerList.Size = UDim2.new(1, -20, 0, 100); playerList.Position = UDim2.new(0, 10, 0, 285)
-playerList.BackgroundColor3 = Color3.fromRGB(20, 20, 25); playerList.Visible = false
-Instance.new("UICorner", playerList).CornerRadius = UDim.new(0, 6)
+-- Окно подтверждения
+local confirmGui = Instance.new("ScreenGui")
+confirmGui.Name = "ConfirmScream"
+confirmGui.ResetOnSpawn = false
+confirmGui.Parent = game.CoreGui
 
-targetBtn.MouseButton1Click:Connect(function()
-    playerList.Visible = not playerList.Visible
-    playerList:ClearAllChildren()
-    for _, plr in ipairs(Players:GetPlayers()) do
-        if plr ~= LocalPlayer then
-            local opt = Instance.new("TextButton", playerList)
-            opt.Size = UDim2.new(1, -10, 0, 25); opt.Position = UDim2.new(0, 5, 0, 5 + (#playerList:GetChildren() * 25))
-            opt.BackgroundTransparency = 1; opt.Text = plr.Name
-            opt.TextColor3 = Color3.fromRGB(255, 255, 255); opt.Font = Enum.Font.GothamBold
-            opt.MouseButton1Click:Connect(function()
-                Config.SelectedTarget = plr
-                targetBtn.Text = "Цель: " .. plr.Name
-                playerList.Visible = false
-            end)
-        end
-    end
+local confirmFrame = Instance.new("Frame")
+confirmFrame.Size = UDim2.new(0, 300, 0, 150)
+confirmFrame.Position = UDim2.new(0.5, -150, 0.5, -75)
+confirmFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+confirmFrame.Visible = false
+confirmFrame.Parent = confirmGui
+Instance.new("UICorner", confirmFrame).CornerRadius = UDim.new(0, 10)
+
+local confirmText = Instance.new("TextLabel", confirmFrame)
+confirmText.Size = UDim2.new(1, -20, 0, 60)
+confirmText.Position = UDim2.new(0, 10, 0, 10)
+confirmText.BackgroundTransparency = 1
+confirmText.Text = "Вы точно уверены, что хотите нажать?"
+confirmText.TextColor3 = Color3.fromRGB(255, 255, 255)
+confirmText.Font = Enum.Font.GothamBold
+confirmText.TextSize = 16
+confirmText.TextWrapped = true
+
+local yesBtn = Instance.new("TextButton", confirmFrame)
+yesBtn.Size = UDim2.new(0, 100, 0, 40)
+yesBtn.Position = UDim2.new(0, 40, 0, 90)
+yesBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+yesBtn.Text = "Да"
+yesBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+yesBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", yesBtn).CornerRadius = UDim.new(0, 6)
+
+local noBtn = Instance.new("TextButton", confirmFrame)
+noBtn.Size = UDim2.new(0, 100, 0, 40)
+noBtn.Position = UDim2.new(1, -140, 0, 90)
+noBtn.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+noBtn.Text = "Нет"
+noBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+noBtn.Font = Enum.Font.GothamBold
+Instance.new("UICorner", noBtn).CornerRadius = UDim.new(0, 6)
+
+-- Логика скримера
+screamBtn.MouseButton1Click:Connect(function()
+    confirmFrame.Visible = true
 end)
 
--- Кнопка Fling
-local flingBtn = Instance.new("TextButton", main)
-flingBtn.Size = UDim2.new(1, -20, 0, 35); flingBtn.Position = UDim2.new(0, 10, 0, 400)
-flingBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0); flingBtn.Text = "FLING (Улетит)"
-flingBtn.TextColor3 = Color3.fromRGB(255, 255, 255); flingBtn.Font = Enum.Font.GothamBold
-Instance.new("UICorner", flingBtn).CornerRadius = UDim.new(0, 6)
+noBtn.MouseButton1Click:Connect(function()
+    confirmFrame.Visible = false
+end)
 
-flingBtn.MouseButton1Click:Connect(function()
-    if Config.SelectedTarget and Config.SelectedTarget.Character then
-        local targetHrp = Config.SelectedTarget.Character:FindFirstChild("HumanoidRootPart")
-        if targetHrp and LocalPlayer.Character then
-            LocalPlayer.Character.HumanoidRootPart.CFrame = targetHrp.CFrame
-            task.wait(0.1)
-            local bodyVelocity = Instance.new("BodyVelocity", targetHrp)
-            bodyVelocity.Velocity = Vector3.new(math.random(-9999, 9999), 9999, math.random(-9999, 9999))
-            bodyVelocity.MaxForce = Vector3.new(math.huge, math.huge, math.huge)
-            task.wait(0.5)
-            bodyVelocity:Destroy()
-        end
-    end
+yesBtn.MouseButton1Click:Connect(function()
+    confirmFrame.Visible = false
+    
+    -- ЭКРАН СКРИМЕРА
+    local screamGui = Instance.new("ScreenGui")
+    screamGui.Name = "SCREAMER"
+    screamGui.ResetOnSpawn = false
+    screamGui.IgnoreGuiInset = true
+    screamGui.Parent = game.CoreGui
+    
+    -- Красный фон
+    local bg = Instance.new("Frame", screamGui)
+    bg.Size = UDim2.new(1, 0, 1, 0)
+    bg.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    bg.ZIndex = 100
+    
+    -- Искаженное лицо (картинка)
+    local face = Instance.new("ImageLabel", screamGui)
+    face.Size = UDim2.new(1, 0, 1, 0)
+    face.BackgroundTransparency = 1
+    face.Image = "rbxassetid://1316045217" -- ID картинки скримера
+    face.ZIndex = 101
+    
+    -- Звук скримера
+    local scrSound = Instance.new("Sound", screamGui)
+    scrSound.SoundId = "rbxassetid://1316045217" -- Тот же ID для звука (замени на громкий звук)
+    scrSound.Volume = 10
+    scrSound:Play()
+    
+    -- Длительность 10 секунд
+    task.wait(10)
+    
+    screamGui:Destroy()
 end)
 
 -- ============================================================
---  ЛОГИКА
+--  ЛОГИКА (ESP, AIM, FLY, NOCLIP)
 -- ============================================================
 local espFolder = Instance.new("Folder", game.CoreGui)
 espFolder.Name = "MM2_ESP"
 
 local function getRole(plr)
     local bp = plr:FindFirstChild("Backpack")
-    if bp and (bp:FindFirstChild("Knife") or bp:FindFirstChild("Revolver") or bp:FindFirstChild("Gun")) then return "Murderer" end
-    return "Innocent"
+    if bp then
+        if bp:FindFirstChild("Knife") then return "MURDERER" end
+        if bp:FindFirstChild("Revolver") or bp:FindFirstChild("Gun") then return "SHERIFF" end
+    end
+    local char = plr.Character
+    if char then
+        if char:FindFirstChild("Knife") then return "MURDERER" end
+        if char:FindFirstChild("Revolver") or char:FindFirstChild("Gun") then return "SHERIFF" end
+    end
+    return "INNOCENT"
 end
 
 task.spawn(function()
@@ -225,12 +281,9 @@ task.spawn(function()
                     local bb = espFolder:FindFirstChild(plr.Name)
                     if bb and bb:FindFirstChild("Txt") then
                         local role = getRole(plr)
-                        if role == "Murderer" then bb.Txt.Text = "MURDERER"; bb.Txt.TextColor3 = Color3.fromRGB(255,0,0)
-                        else
-                            local bp = plr:FindFirstChild("Backpack")
-                            if bp and (bp:FindFirstChild("Revolver") or bp:FindFirstChild("Gun")) then bb.Txt.Text = "SHERIFF"; bb.Txt.TextColor3 = Color3.fromRGB(0,0,255)
-                            else bb.Txt.Text = "INNOCENT"; bb.Txt.TextColor3 = Color3.fromRGB(0,255,0) end
-                        end
+                        if role == "MURDERER" then bb.Txt.Text = "MURDERER"; bb.Txt.TextColor3 = Color3.fromRGB(255,0,0)
+                        elseif role == "SHERIFF" then bb.Txt.Text = "SHERIFF/HERO"; bb.Txt.TextColor3 = Color3.fromRGB(0,0,255)
+                        else bb.Txt.Text = "INNOCENT"; bb.Txt.TextColor3 = Color3.fromRGB(0,255,0) end
                     end
                 end
             end
@@ -248,33 +301,68 @@ end
 
 RunService.RenderStepped:Connect(function()
     if not LocalPlayer.Character then return end
+    local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    local hrp = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+    
+    -- Fly
+    if Config.FlyEnabled and hrp and hum then
+        local moveDir = Vector3.new()
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += Camera.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= Camera.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= Camera.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += Camera.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then moveDir += Vector3.new(0, 1, 0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then moveDir -= Vector3.new(0, 1, 0) end
+
+        if moveDir.Magnitude > 0 then
+            hrp.Velocity = moveDir.Unit * Config.FlySpeed
+        else
+            hrp.Velocity = Vector3.new(0, 0, 0)
+        end
+    end
+
+    -- Noclip
+    if Config.NoclipEnabled then
+        for _, v in ipairs(LocalPlayer.Character:GetDescendants()) do
+            if v:IsA("BasePart") and v.CanCollide then v.CanCollide = false end
+        end
+    end
+
+    -- Аимбот
     if Config.AimbotEnabled then
         local myRole = getRole(LocalPlayer)
         for _, plr in ipairs(Players:GetPlayers()) do
             if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("Head") then
-                if (myRole == "Innocent" and getRole(plr) == "Murderer") or (myRole == "Murderer" and getRole(plr) ~= "Murderer") then
-                    if not Config.WallCheck or (Config.WallCheck and isVisible(plr.Character.Head)) then
-                        Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, plr.Character.Head.Position)
+                local targetRole = getRole(plr)
+                local targetHead = plr.Character.Head
+                
+                if (myRole == "INNOCENT" and targetRole == "MURDERER") or (myRole == "MURDERER" and targetRole ~= "MURDERER") then
+                    if not Config.WallCheck or (Config.WallCheck and isVisible(targetHead)) then
+                        Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, targetHead.Position)
                     end
                 end
             end
         end
     end
-    if Config.KillAll and getRole(LocalPlayer) == "Murderer" then
+
+    -- Kill All
+    if Config.KillAll and getRole(LocalPlayer) == "MURDERER" then
         for _, plr in ipairs(Players:GetPlayers()) do
             if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
-                plr.Character.HumanoidRootPart.CFrame = LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,2)
+                plr.Character.HumanoidRootPart.CFrame = hrp.CFrame * CFrame.new(0,0,2)
                 task.wait(0.1)
                 local knife = LocalPlayer.Character:FindFirstChild("Knife")
                 if knife then knife:Activate() end
             end
         end
     end
-    if Config.KillMurderer and getRole(LocalPlayer) == "Innocent" then
+
+    -- Kill Murderer
+    if Config.KillMurderer and getRole(LocalPlayer) == "INNOCENT" then
         local bp = LocalPlayer:FindFirstChild("Backpack")
         if bp and (bp:FindFirstChild("Revolver") or bp:FindFirstChild("Gun")) then
             for _, plr in ipairs(Players:GetPlayers()) do
-                if plr ~= LocalPlayer and plr.Character and getRole(plr) == "Murderer" then
+                if plr ~= LocalPlayer and plr.Character and getRole(plr) == "MURDERER" then
                     if not Config.WallCheck or (Config.WallCheck and isVisible(plr.Character.Head)) then
                         Camera.CFrame = CFrame.lookAt(Camera.CFrame.Position, plr.Character.Head.Position)
                         local gun = LocalPlayer.Character:FindFirstChild("Revolver") or LocalPlayer.Character:FindFirstChild("Gun")
