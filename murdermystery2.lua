@@ -1,5 +1,5 @@
 --[[
-    MM2 | XENO SAFE V16 (Screamer + Fly + Roles + Aimbot)
+    MM2 | XENO SAFE V17 (Code Screamer)
 ]]
 
 local Players = game:GetService("Players")
@@ -23,7 +23,7 @@ local Config = {
 --  МЕНЮ
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "MM2_Xeno_V16"
+gui.Name = "MM2_Xeno_V17"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
@@ -42,7 +42,7 @@ stroke.Thickness = 2
 local title = Instance.new("TextLabel")
 title.Size = UDim2.new(1, -80, 0, 40)
 title.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-title.Text = "  MM2 XENO V16"
+title.Text = "  MM2 XENO V17"
 title.TextColor3 = Color3.fromRGB(255, 50, 50)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -148,7 +148,7 @@ createToggle("Noclip", Config.NoclipEnabled, 205, function(v) Config.NoclipEnabl
 createToggle("Kill All", Config.KillAll, 245, function(v) Config.KillAll = v end)
 createToggle("Kill Murderer", Config.KillMurderer, 285, function(v) Config.KillMurderer = v end)
 
--- СКРИМЕР
+-- Кнопка СКРИМЕРА
 local screamBtn = Instance.new("TextButton", main)
 screamBtn.Size = UDim2.new(1, -20, 0, 35)
 screamBtn.Position = UDim2.new(0, 10, 0, 325)
@@ -158,6 +158,7 @@ screamBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 screamBtn.Font = Enum.Font.GothamBlack
 Instance.new("UICorner", screamBtn).CornerRadius = UDim.new(0, 6)
 
+-- Окно подтверждения
 local confirmGui = Instance.new("ScreenGui")
 confirmGui.Name = "ConfirmScream"
 confirmGui.ResetOnSpawn = false
@@ -205,7 +206,7 @@ noBtn.MouseButton1Click:Connect(function() confirmFrame.Visible = false end)
 yesBtn.MouseButton1Click:Connect(function()
     confirmFrame.Visible = false
     
-    -- Безопасный скример для Xenо (через ScreenGui)
+    -- СКРИМЕР (Нарисованный кодом)
     local screamGui = Instance.new("ScreenGui")
     screamGui.Name = "SCREAMER"
     screamGui.ResetOnSpawn = false
@@ -216,17 +217,32 @@ yesBtn.MouseButton1Click:Connect(function()
     bg.Size = UDim2.new(1, 0, 1, 0)
     bg.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
     
-    local face = Instance.new("ImageLabel", screamGui)
-    face.Size = UDim2.new(1, 0, 1, 0)
-    face.BackgroundTransparency = 1
-    face.Image = "rbxassetid://7448726011" -- Картинка лица
-    face.ScaleType = Enum.ScaleType.Crop
+    -- Лицо (Рисуем глаза и рот)
+    local leftEye = Instance.new("Frame", screamGui)
+    leftEye.Size = UDim2.new(0, 100, 0, 100)
+    leftEye.Position = UDim2.new(0.5, -150, 0.5, -50)
+    leftEye.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    Instance.new("UICorner", leftEye).CornerRadius = UDim.new(1, 0)
     
+    local rightEye = Instance.new("Frame", screamGui)
+    rightEye.Size = UDim2.new(0, 100, 0, 100)
+    rightEye.Position = UDim2.new(0.5, 50, 0.5, -50)
+    rightEye.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    Instance.new("UICorner", rightEye).CornerRadius = UDim.new(1, 0)
+    
+    local mouth = Instance.new("Frame", screamGui)
+    mouth.Size = UDim2.new(0, 150, 0, 100)
+    mouth.Position = UDim2.new(0.5, -75, 0.5, 80)
+    mouth.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+    Instance.new("UICorner", mouth).CornerRadius = UDim.new(1, 0)
+    
+    -- Звук (Громкий стандартный звук)
     local scrSound = Instance.new("Sound", screamGui)
-    scrSound.SoundId = "rbxassetid://138099014" -- Звук
+    scrSound.SoundId = "rbxassetid://138099014"
     scrSound.Volume = 10
     scrSound:Play()
     
+    -- Длительность 10 сек
     task.wait(10)
     screamGui:Destroy()
 end)
