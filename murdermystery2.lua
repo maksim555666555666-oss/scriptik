@@ -350,28 +350,209 @@ createToggle("Kill All (Убийца)", Config.KillAll, 165, function(v) Config.
 createToggle("Kill Murderer (Шериф)", Config.KillMurderer, 205, function(v) Config.KillMurderer = v end)
 
 -- Музыка (Кнопки прямо в меню)
-local musicLabel = Instance.new("TextLabel", main)
-musicLabel.Size = UDim2.new(1, -20, 0, 20); musicLabel.Position = UDim2.new(0, 10, 0, 245)
-musicLabel.BackgroundTransparency = 1; musicLabel.Text = "Музыка (Треки):"
-musicLabel.TextColor3 = Color3.fromRGB(255, 255, 255); musicLabel.Font = Enum.Font.GothamBold
-musicLabel.TextXAlignment = Enum.TextXAlignment.Left
+--==================================================
+-- MM2 MUSIC PLAYER V2
+-- ROBLOX STUDIO
+--==================================================
 
-local yOffset = 270
-for name, id in pairs(Tracks) do
-    local btn = Instance.new("TextButton", main)
-    btn.Size = UDim2.new(1, -20, 0, 30); btn.Position = UDim2.new(0, 10, 0, yOffset)
-    btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50); btn.Text = name
-    btn.TextColor3 = Color3.fromRGB(255, 255, 255); btn.Font = Enum.Font.GothamBold
-    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
-    btn.MouseButton1Click:Connect(function()
-        Config.CurrentTrack = id
-        for _, b in ipairs(main:GetChildren()) do
-            if b:IsA("TextButton") and b ~= minBtn and b ~= closeBtn then b.BackgroundColor3 = Color3.fromRGB(40, 40, 50) end
-        end
-        btn.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
-    end)
-    yOffset = yOffset + 35
+local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
+
+local gui = script.Parent
+
+-- Удаляем предыдущую копию плеера
+local old = gui:FindFirstChild("MusicPlayer")
+if old then
+    old:Destroy()
 end
+
+local oldSound = SoundService:FindFirstChild("MusicPlayerSound")
+if oldSound then
+    oldSound:Destroy()
+end
+
+local tracks = {
+    {name = "TOMA FUNK", id = "129098116998483"},
+    {name = "AURA", id = "95131770144654"},
+    {name = "Roblox Phonk", id = "136932193331774"},
+    {name = "FUNK FESTA", id = "103409297553965"},
+    {name = "67 Kid Phonk", id = "125476440612900"},
+    {name = "Drift Night", id = "85735197482652"},
+    {name = "Rat Dance", id = "119598380829349"},
+    {name = "Shadow Phonk", id = "77701977147898"},
+    {name = "Tiki Tiki Funk", id = "128510578554487"},
+    {name = "Miguel Phonk", id = "92299938059573"},
+    {name = "Phonk Vibe", id = "17422173467"},
+    {name = "Metamorphosis", id = "15689451063"},
+    {name = "Tung Tung Sahur", id = "128438366056581"},
+    {name = "Football Edit", id = "140504265985079"},
+    {name = "Brazilian Phonk Fiesta", id = "125498129824026"}
+}
+
+local main = Instance.new("Frame")
+main.Name = "MusicPlayer"
+main.Size = UDim2.fromOffset(330, 470)
+main.Position = UDim2.new(0.5, -165, 0.5, -235)
+main.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+main.BorderSizePixel = 0
+main.Parent = gui
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 45)
+title.BackgroundTransparency = 1
+title.Text = "MUSIC PLAYER"
+title.TextColor3 = Color3.fromRGB(255, 50, 50)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 20
+title.Parent = main
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 30)
+status.Position = UDim2.fromOffset(10, 48)
+status.BackgroundTransparency = 1
+status.Text = "Выбери трек"
+status.TextColor3 = Color3.fromRGB(220, 220, 220)
+status.Font = Enum.Font.Gotham
+status.TextSize = 12
+status.Parent = main
+
+local sound = Instance.new("Sound")
+sound.Name = "MusicPlayerSound"
+sound.Volume = 0.5
+sound.Looped = true
+sound.Parent = SoundService
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -20, 0, 270)
+scroll.Position = UDim2.fromOffset(10, 82)
+scroll.BackgroundColor3 = Color3.fromRGB(30, 30, 36)
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 5
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.CanvasSize = UDim2.new()
+scroll.Parent = main
+
+Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 7)
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 5)
+layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Parent = scroll
+
+local selected = false
+local selectedName = ""
+
+for index, track in ipairs(tracks) do
+    local button = Instance.new("TextButton")
+    button.Name = "Track_" .. index
+    button.LayoutOrder = index
+    button.Size = UDim2.new(1, -10, 0, 32)
+    button.BackgroundColor3 = Color3.fromRGB(45, 45, 55)
+    button.Text = track.name
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 13
+    button.Parent = scroll
+
+    Instance.new("UICorner", button).CornerRadius = UDim.new(0, 5)
+
+    button.MouseButton1Click:Connect(function()
+        selected = true
+        selectedName = track.name
+
+        sound:Stop()
+        sound.SoundId = "rbxassetid://" .. track.id
+        status.Text = "Загрузка: " .. track.name
+
+        local success = pcall(function()
+            ContentProvider:PreloadAsync({sound})
+        end)
+
+        if not success then
+            status.Text = "Ошибка загрузки аудио"
+            return
+        end
+
+        sound:Play()
+        status.Text = "Сейчас играет: " .. track.name
+    end)
+end
+
+local stop = Instance.new("TextButton")
+stop.Size = UDim2.fromOffset(145, 35)
+stop.Position = UDim2.fromOffset(10, 365)
+stop.BackgroundColor3 = Color3.fromRGB(180, 35, 35)
+stop.Text = "STOP MUSIC"
+stop.TextColor3 = Color3.new(1, 1, 1)
+stop.Font = Enum.Font.GothamBold
+stop.TextSize = 13
+stop.Parent = main
+
+Instance.new("UICorner", stop).CornerRadius = UDim.new(0, 5)
+
+stop.MouseButton1Click:Connect(function()
+    sound:Stop()
+    status.Text = "Музыка остановлена"
+end)
+
+local play = Instance.new("TextButton")
+play.Size = UDim2.fromOffset(145, 35)
+play.Position = UDim2.fromOffset(165, 365)
+play.BackgroundColor3 = Color3.fromRGB(35, 130, 65)
+play.Text = "PLAY MUSIC"
+play.TextColor3 = Color3.new(1, 1, 1)
+play.Font = Enum.Font.GothamBold
+play.TextSize = 13
+play.Parent = main
+
+Instance.new("UICorner", play).CornerRadius = UDim.new(0, 5)
+
+play.MouseButton1Click:Connect(function()
+    if selected then
+        sound:Play()
+        status.Text = "Сейчас играет: " .. selectedName
+    else
+        status.Text = "Сначала выбери трек"
+    end
+end)
+
+local volumeLabel = Instance.new("TextLabel")
+volumeLabel.Size = UDim2.fromOffset(65, 25)
+volumeLabel.Position = UDim2.fromOffset(10, 415)
+volumeLabel.BackgroundTransparency = 1
+volumeLabel.Text = "Громкость"
+volumeLabel.TextColor3 = Color3.new(1, 1, 1)
+volumeLabel.Font = Enum.Font.Gotham
+volumeLabel.TextSize = 11
+volumeLabel.Parent = main
+
+local volume = Instance.new("TextBox")
+volume.Size = UDim2.fromOffset(70, 25)
+volume.Position = UDim2.fromOffset(85, 415)
+volume.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+volume.Text = "50"
+volume.TextColor3 = Color3.new(1, 1, 1)
+volume.Font = Enum.Font.GothamBold
+volume.TextSize = 12
+volume.ClearTextOnFocus = false
+volume.Parent = main
+
+Instance.new("UICorner", volume).CornerRadius = UDim.new(0, 5)
+
+volume.FocusLost:Connect(function()
+    local value = tonumber(volume.Text)
+
+    if value then
+        value = math.clamp(value, 0, 100)
+        sound.Volume = value / 100
+        volume.Text = tostring(value)
+    else
+        volume.Text = tostring(math.floor(sound.Volume * 100))
+    end
+end)
 
 -- Троллинг
 local trollLabel = Instance.new("TextLabel", main)
