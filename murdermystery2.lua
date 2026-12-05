@@ -1,27 +1,26 @@
 --[[
-    Steal a Brainrot | SECRET HOPPER + CODES V11 (Delta + Xeno)
+    Steal a Brainrot | REAL SERVER SCANNER V17 (Delta + Xeno)
 ]]
 
 local Players = game:GetService("Players")
-local VirtualUser = game:GetService("VirtualUser")
 local HttpService = game:GetService("HttpService")
 local TeleportService = game:GetService("TeleportService")
 local LocalPlayer = Players.LocalPlayer
 
-local EnteredCodes = {}
-local CodesEnabled = false
+local isScanning = false
+local foundSecrets = {}
 
 -- ============================================================
 --  МЕНЮ
 -- ============================================================
 local gui = Instance.new("ScreenGui")
-gui.Name = "Brainrot_Hopper_V11"
+gui.Name = "ServerScanner_V17"
 gui.ResetOnSpawn = false
 gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 320, 0, 400)
-main.Position = UDim2.new(0.5, -160, 0.5, -200)
+main.Size = UDim2.new(0, 320, 0, 350)
+main.Position = UDim2.new(0.5, -160, 0.5, -175)
 main.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
 main.Active = true
 main.Draggable = true
@@ -32,9 +31,9 @@ stroke.Color = Color3.fromRGB(255, 0, 0)
 stroke.Thickness = 2
 
 local title = Instance.new("TextLabel")
-title.Size = UDim2.new(1, -60, 0, 40)
+title.Size = UDim2.new(1, -80, 0, 40)
 title.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
-title.Text = "  BRAINROT HOPPER V11"
+title.Text = "  SERVER SCANNER V17"
 title.TextColor3 = Color3.fromRGB(255, 50, 50)
 title.Font = Enum.Font.GothamBlack
 title.TextXAlignment = Enum.TextXAlignment.Left
@@ -52,10 +51,28 @@ closeBtn.Parent = main
 Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 4)
 closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
 
--- Список серверов
+local startBtn = Instance.new("TextButton")
+startBtn.Size = UDim2.new(1, -20, 0, 40)
+startBtn.Position = UDim2.new(0, 10, 0, 50)
+startBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+startBtn.Text = "Начать сканирование серверов"
+startBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+startBtn.Font = Enum.Font.GothamBold
+startBtn.Parent = main
+Instance.new("UICorner", startBtn).CornerRadius = UDim.new(0, 6)
+
+local status = Instance.new("TextLabel")
+status.Size = UDim2.new(1, -20, 0, 30)
+status.Position = UDim2.new(0, 10, 0, 100)
+status.BackgroundTransparency = 1
+status.Text = "Статус: Ожидание"
+status.TextColor3 = Color3.fromRGB(255, 255, 255)
+status.Font = Enum.Font.GothamBold
+status.Parent = main
+
 local scroll = Instance.new("ScrollingFrame")
-scroll.Size = UDim2.new(1, -20, 0, 200)
-scroll.Position = UDim2.new(0, 10, 0, 50)
+scroll.Size = UDim2.new(1, -20, 0, 180)
+scroll.Position = UDim2.new(0, 10, 0, 140)
 scroll.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
 scroll.BorderSizePixel = 0
 scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
@@ -64,126 +81,113 @@ scroll.ScrollBarThickness = 4
 scroll.Parent = main
 Instance.new("UICorner", scroll).CornerRadius = UDim.new(0, 6)
 
--- Кнопка поиска серверов
-local findBtn = Instance.new("TextButton")
-findBtn.Size = UDim2.new(1, -20, 0, 35)
-findBtn.Position = UDim2.new(0, 10, 0, 260)
-findBtn.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
-findBtn.Text = "Найти Секретки"
-findBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-findBtn.Font = Enum.Font.GothamBold
-findBtn.Parent = main
-Instance.new("UICorner", findBtn).CornerRadius = UDim.new(0, 6)
-
--- Кнопка авто-кодов
-local codeBtn = Instance.new("TextButton")
-codeBtn.Size = UDim2.new(1, -20, 0, 35)
-codeBtn.Position = UDim2.new(0, 10, 0, 305)
-codeBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 255)
-codeBtn.Text = "Авто-Коды: ВЫКЛ"
-codeBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
-codeBtn.Font = Enum.Font.GothamBold
-codeBtn.Parent = main
-Instance.new("UICorner", codeBtn).CornerRadius = UDim.new(0, 6)
-
-codeBtn.MouseButton1Click:Connect(function()
-    CodesEnabled = not CodesEnabled
-    codeBtn.Text = CodesEnabled and "Авто-Коды: ВКЛ" or "Авто-Коды: ВЫКЛ"
-    codeBtn.BackgroundColor3 = CodesEnabled and Color3.fromRGB(0, 255, 0) or Color3.fromRGB(0, 255, 255)
-end)
-
 -- ============================================================
---  ПОИСК СЕРВЕРОВ (HOPPER)
+--  ЛОГИКА СКАНЕРА
 -- ============================================================
-findBtn.MouseButton1Click:Connect(function()
+
+local function scanCurrentServer()
+    foundSecrets = {}
     scroll:ClearAllChildren()
     
-    -- Запрос к API Roblox для поиска серверов
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            local hasSecret = false
+            local secretName = "Unknown"
+            
+            -- Сканируем все предметы игрока
+            for _, item in ipairs(plr.Character:GetDescendants()) do
+                if item.Name:lower():find("secret") or item.Name:lower():find("секрет") then
+                    hasSecret = true
+                    secretName = item.Name
+                    break
+                end
+            end
+            
+            local bp = plr:FindFirstChild("Backpack")
+            if bp then
+                for _, item in ipairs(bp:GetDescendants()) do
+                    if item.Name:lower():find("secret") or item.Name:lower():find("секрет") then
+                        hasSecret = true
+                        secretName = item.Name
+                        break
+                    end
+                end
+            end
+            
+            if hasSecret then
+                table.insert(foundSecrets, {player = plr.Name, secret = secretName})
+                
+                local btn = Instance.new("TextButton")
+                btn.Size = UDim2.new(1, -10, 0, 40)
+                btn.Position = UDim2.new(0, 5, 0, 5 + (#scroll:GetChildren() * 45))
+                btn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+                btn.Text = "Найден: " .. plr.Name .. " | " .. secretName
+                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+                btn.Font = Enum.Font.GothamBold
+                btn.TextSize = 12
+                btn.Parent = scroll
+                Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
+                
+                btn.MouseButton1Click:Connect(function()
+                    if plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                        LocalPlayer.Character.HumanoidRootPart.CFrame = plr.Character.HumanoidRootPart.CFrame * CFrame.new(0, 0, 3)
+                    end
+                end)
+            end
+        end
+    end
+end
+
+local function hopServer()
     local url = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"
     local success, response = pcall(function()
         return HttpService:JSONDecode(game:HttpGet(url))
     end)
     
     if success and response and response.data then
-        local found = 0
         for _, server in ipairs(response.data) do
-            if server.playing < server.maxPlayers then
-                -- Создаем кнопку для сервера
-                local btn = Instance.new("TextButton")
-                btn.Size = UDim2.new(1, -10, 0, 30)
-                btn.Position = UDim2.new(0, 5, 0, 5 + (found * 35))
-                btn.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
-                btn.Text = "Сервер " .. server.id .. " (" .. server.playing .. "/" .. server.maxPlayers .. ")"
-                btn.TextColor3 = Color3.fromRGB(255, 255, 255)
-                btn.Font = Enum.Font.GothamBold
-                btn.Parent = scroll
-                Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 4)
-                
-                btn.MouseButton1Click:Connect(function()
-                    TeleportService:TeleportToPlaceInstance(game.PlaceId, server.id, LocalPlayer)
-                end)
-                
-                found = found + 1
-                if found >= 20 then break end -- Показываем 20 серверов
+            if server.playing < server.maxPlayers and server.id ~= game.JobId then
+                return server.id
             end
         end
+    end
+    return nil
+end
+
+startBtn.MouseButton1Click:Connect(function()
+    isScanning = not isScanning
+    if isScanning then
+        startBtn.Text = "Остановить сканирование"
+        startBtn.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+        
+        task.spawn(function()
+            while isScanning do
+                status.Text = "Статус: Сканирую текущий сервер..."
+                scanCurrentServer()
+                
+                if #foundSecrets > 0 then
+                    status.Text = "Найдено секреток: " .. #foundSecrets
+                    isScanning = false
+                    startBtn.Text = "Начать сканирование серверов"
+                    startBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+                    break
+                end
+                
+                status.Text = "Секреток нет. Ищу новый сервер..."
+                local nextServer = hopServer()
+                if nextServer then
+                    status.Text = "Переход на сервер: " .. nextServer
+                    TeleportService:TeleportToPlaceInstance(game.PlaceId, nextServer, LocalPlayer)
+                    break
+                else
+                    status.Text = "Сервера не найдены. Ждем..."
+                    task.wait(5)
+                end
+            end
+        end)
     else
-        local errorLbl = Instance.new("TextLabel")
-        errorLbl.Size = UDim2.new(1, -10, 0, 30)
-        errorLbl.Position = UDim2.new(0, 5, 0, 5)
-        errorLbl.BackgroundTransparency = 1
-        errorLbl.Text = "Ошибка API. Попробуй еще раз."
-        errorLbl.TextColor3 = Color3.fromRGB(255, 0, 0)
-        errorLbl.Font = Enum.Font.GothamBold
-        errorLbl.Parent = scroll
+        startBtn.Text = "Начать сканирование серверов"
+        startBtn.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+        status.Text = "Статус: Остановлено"
     end
 end)
-
--- ============================================================
---  АВТО-КОДЫ (XENO + DELTA)
--- ============================================================
-local function redeemCode(code)
-    if not CodesEnabled then return end
-    print("[Auto-Codes] Ввод: " .. code)
-    
-    local textBox = nil
-    for _, obj in ipairs(game:GetService("CoreGui"):GetDescendants()) do
-        if obj:IsA("TextBox") then textBox = obj; break end
-    end
-    
-    if textBox then
-        textBox.Text = code
-        task.wait(0.2)
-        keypress(Enum.KeyCode.Return)
-        task.wait(0.1)
-        keyrelease(Enum.KeyCode.Return)
-    end
-end
-
-local function processMessage(message)
-    if not CodesEnabled or not message then return end
-    
-    local lowerMsg = string.lower(message)
-    if string.find(lowerMsg, "sammy") or string.find(lowerMsg, "code") or string.find(lowerMsg, "код") then
-        for word in string.gmatch(message, "%S+") do
-            local cleanWord = string.gsub(word, "[^%w]", "")
-            if #cleanWord >= 3 and #cleanWord <= 15 and not EnteredCodes[cleanWord] then
-                EnteredCodes[cleanWord] = true
-                redeemCode(cleanWord)
-            end
-        end
-    end
-end
-
-LocalPlayer.Chatted:Connect(processMessage)
-
-for _, obj in ipairs(game:GetService("ReplicatedStorage"):GetDescendants()) do
-    if obj:IsA("RemoteEvent") then
-        local name = string.lower(obj.Name)
-        if string.find(name, "notify") or string.find(name, "chat") then
-            obj.OnClientEvent:Connect(function(_, text)
-                if typeof(text) == "string" then processMessage(text) end
-            end)
-        end
-    end
-end
